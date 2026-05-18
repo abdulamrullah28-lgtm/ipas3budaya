@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Petualangan Budaya Nusantara - Game Edukatif IPAS Kelas 3 SD</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Baloo 2 for friendly/kid style & Fredoka One -->
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons for Emojis/Icons replacement -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Baloo 2', cursive, sans-serif;
+      user-select: none;
+    }
+    h1, h2, h3, .font-kids {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .bg-clouds {
+      background-color: #f0f9ff;
+      background-image: radial-gradient(#bae6fd 1px, transparent 1px), radial-gradient(#bae6fd 1px, #f0f9ff 1px);
+      background-size: 40px 40px;
+      background-position: 0 0, 20px 20px;
+    }
+    .glassmorphism {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border: 4px solid #fcd34d;
+    }
+    /* Grid Animations & transitions */
+    .pawn-transition {
+      transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+    @keyframes bounce-slow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+    .animate-bounce-slow {
+      animation: bounce-slow 2.4s infinite ease-in-out;
+    }
+    @keyframes spin-dice {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.2); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .spinning {
+      animation: spin-dice 0.5s ease-in-out;
+    }
+    /* Floating animations for cover icons */
+    @keyframes float-1 {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-15px) rotate(5deg); }
+    }
+    @keyframes float-2 {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(-8deg); }
+    }
+    .animate-float-1 {
+      animation: float-1 3s infinite ease-in-out;
+    }
+    .animate-float-2 {
+      animation: float-2 3.5s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-clouds min-h-screen flex items-center justify-center p-2 sm:p-4 overflow-x-hidden">
+
+  <!-- SOUND SYSTEM (Web Audio API Synthesizer) -->
+  <script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playSound(type) {
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      
+      const now = audioCtx.currentTime;
+      
+      if (type === 'click') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(800, now + 0.1);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.1);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'dice') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.linearRampToValueAtTime(300, now + 0.3);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'correct') {
+        // Arpeggio chord C Major
+        const freqs = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        freqs.forEach((freq, index) => {
+          const noteOsc = audioCtx.createOscillator();
+          const noteGain = audioCtx.createGain();
+          noteOsc.connect(noteGain);
+          noteGain.connect(audioCtx.destination);
+          
+          noteOsc.type = 'triangle';
+          noteOsc.frequency.setValueAtTime(freq, now + index * 0.08);
+          noteGain.gain.setValueAtTime(0.1, now + index * 0.08);
+          noteGain.gain.linearRampToValueAtTime(0, now + index * 0.08 + 0.3);
+          
+          noteOsc.start(now + index * 0.08);
+          noteOsc.stop(now + index * 0.08 + 0.35);
+        });
+      } else if (type === 'wrong') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(110, now + 0.4);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.45);
+      } else if (type === 'bonus') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(1200, now + 0.5);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.5);
+        osc.start(now);
+        osc.stop(now + 0.55);
+      } else if (type === 'penalty') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(150, now + 0.5);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.5);
+        osc.start(now);
+        osc.stop(now + 0.55);
+      } else if (type === 'win') {
+        // Fanfare!
+        const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, index) => {
+          const winOsc = audioCtx.createOscillator();
+          const winGain = audioCtx.createGain();
+          winOsc.connect(winGain);
+          winGain.connect(audioCtx.destination);
+          winOsc.type = 'sine';
+          winOsc.frequency.setValueAtTime(freq, now + index * 0.1);
+          winGain.gain.setValueAtTime(0.12, now + index * 0.1);
+          winGain.gain.linearRampToValueAtTime(0, now + index * 0.1 + 0.6);
+          winOsc.start(now + index * 0.1);
+          winOsc.stop(now + index * 0.1 + 0.7);
+        });
+      }
+    }
+  </script>
+
+  <!-- APP CONTAINER -->
+  <div class="w-full max-w-6xl mx-auto glassmorphism rounded-3xl shadow-2xl overflow-hidden bg-white flex flex-col min-h-[90vh] md:min-h-[650px] relative border-8 border-yellow-400">
+    
+    <!-- HEADER BAR -->
+    <header class="bg-gradient-to-r from-red-500 via-yellow-400 to-emerald-500 p-4 shadow-md flex justify-between items-center text-white">
+      <div class="flex items-center space-x-3">
+        <span class="text-3xl sm:text-4xl">🇮🇩</span>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-wider drop-shadow-md">PETUALANGAN BUDAYA NUSANTARA</h1>
+          <p class="text-xs sm:text-sm font-medium text-amber-500 bg-white px-2 py-0.5 rounded-full inline-block font-kids">IPAS SD Kelas 3</p>
+        </div>
+      </div>
+      <button id="btn-sound-toggle" onclick="playSound('click')" class="bg-white/30 hover:bg-white/50 text-white rounded-full p-2.5 transition active:scale-95 flex items-center justify-center">
+        <i class="fa-solid fa-volume-high text-lg"></i>
+      </button>
+    </header>
+
+    <!-- MAIN BODY SCREEN PANELS -->
+    <main class="flex-grow flex flex-col relative p-4 bg-amber-50/40">
+
+      <!-- SCREEN 1: COVER GAME (DI-DESAIN ULANG LEBIH MENARIK & EYE-CATCHING) -->
+      <section id="screen-cover" class="flex flex-col items-center justify-center text-center flex-grow py-6 px-4 space-y-8 relative overflow-hidden">
+        
+        <!-- Background Elements untuk mempercantik (Batik Cloud/Mega Mendung style mini ornament) -->
+        <div class="absolute top-4 left-4 text-emerald-600/10 text-9xl select-none pointer-events-none font-bold">☁️</div>
+        <div class="absolute bottom-4 right-4 text-red-500/10 text-9xl select-none pointer-events-none font-bold">☁️</div>
+
+        <!-- Floating Icons (Kebudayaan Indonesia) -->
+        <div class="absolute left-6 top-12 text-5xl sm:text-6xl animate-float-1 hidden md:block" title="Rumah Gadang">🛖</div>
+        <div class="absolute right-6 top-16 text-5xl sm:text-6xl animate-float-2 hidden md:block" title="Tari Bali">💃</div>
+        <div class="absolute left-10 bottom-16 text-5xl sm:text-6xl animate-float-2 hidden md:block" title="Gamelan">🥁</div>
+        <div class="absolute right-12 bottom-12 text-5xl sm:text-6xl animate-float-1 hidden md:block" title="Wayang Kulit">🎭</div>
+
+        <!-- Judul & Logo Utama Frame -->
+        <div class="relative w-full max-w-2xl px-2">
+          <!-- Banner merah putih melengkung di atas judul -->
+          <div class="inline-flex items-center justify-center space-x-2 bg-gradient-to-r from-red-500 to-white border-2 border-red-600 px-4 py-1.5 rounded-full shadow-md mb-4 transform -rotate-1">
+            <span class="text-xs sm:text-sm font-extrabold text-red-700 tracking-wider uppercase font-kids">Game Edukasi IPAS Kelas 3</span>
+          </div>
+
+          <!-- Main Logo Box dengan Efek Glow & Shadow Tebal -->
+          <div class="bg-white p-6 sm:p-8 rounded-[2.5rem] border-8 border-amber-400 shadow-[0_20px_50px_rgba(245,158,11,0.3)] relative z-10 transform hover:scale-[1.02] transition-transform duration-300">
+            <!-- Pita Dekorasi Pojok -->
+            <div class="absolute -top-3 -left-3 bg-red-500 text-white font-bold text-xs px-3 py-1 rounded-br-2xl border-r-2 border-b-2 border-amber-400">SERU!</div>
+            <div class="absolute -bottom-3 -right-3 bg-emerald-500 text-white font-bold text-xs px-3 py-1 rounded-tl-2xl border-l-2 border-t-2 border-amber-400">BARU ⭐</div>
+
+            <div class="flex justify-center gap-6 text-5xl sm:text-6xl mb-4 animate-bounce-slow">
+              <span>🇮🇩</span>
+              <span>👑</span>
+              <span>🗺️</span>
+            </div>
+
+            <!-- Teks Judul Besar & Menawan -->
+            <h2 class="text-4xl sm:text-6xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-red-600 to-amber-600 leading-none drop-shadow-[0_4px_0_rgba(254,240,138,1)] font-kids">
+              PETUALANGAN BUDAYA
+            </h2>
+            <h3 class="text-2xl sm:text-4xl font-black text-emerald-600 mt-2 tracking-wide font-kids">
+              ✨ NUSANTARA ✨
+            </h3>
+
+            <!-- Karakter Anak Ceria (Emoji representation) -->
+            <div class="flex justify-center items-center gap-4 mt-6 border-t-2 border-dashed border-amber-200 pt-4">
+              <span class="text-4xl" title="Siswa Laki-laki">👦🏻</span>
+              <p class="text-xs sm:text-sm font-bold text-slate-500 max-w-sm">
+                Jadilah pelopor cilik penjelajah tradisi! Temukan rumah adat, musik, tari, makanan khas, dan indahnya toleransi!
+              </p>
+              <span class="text-4xl" title="Siswa Perempuan">👧🏻</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tombol Aksi yang Interaktif & Besar (Sangat Eye-catching) -->
+        <div class="flex flex-col sm:flex-row gap-5 w-full max-w-lg px-4 relative z-20">
+          <button onclick="changeScreen('screen-players')" class="group flex-1 bg-gradient-to-r from-red-500 via-amber-500 to-yellow-400 hover:from-red-600 hover:to-yellow-500 text-white text-xl sm:text-2xl font-black py-5 px-8 rounded-2xl shadow-[0_10px_20px_rgba(239,68,68,0.3)] hover:shadow-[0_15px_30px_rgba(245,158,11,0.5)] transition-all duration-300 active:scale-95 transform hover:-translate-y-1 border-b-8 border-red-700 font-kids flex items-center justify-center gap-3">
+            <span class="bg-white/20 p-2 rounded-xl group-hover:rotate-12 transition-transform"><i class="fa-solid fa-play"></i></span>
+            <span>MULAI GAME</span>
+          </button>
+          
+          <button onclick="changeScreen('screen-instructions')" class="group flex-1 bg-gradient-to-r from-teal-500 to-emerald-400 hover:from-teal-600 hover:to-emerald-500 text-white text-lg sm:text-xl font-bold py-5 px-6 rounded-2xl shadow-[0_10px_20px_rgba(20,184,166,0.3)] hover:shadow-[0_15px_30px_rgba(16,185,129,0.5)] transition-all duration-300 active:scale-95 transform hover:-translate-y-1 border-b-8 border-teal-700 font-kids flex items-center justify-center gap-2">
+            <span class="bg-white/20 p-2 rounded-xl group-hover:scale-110 transition-transform"><i class="fa-solid fa-book-open"></i></span>
+            <span>PETUNJUK</span>
+          </button>
+        </div>
+
+        <!-- Footer Info -->
+        <div class="text-center text-xs sm:text-sm text-slate-500 font-bold bg-white/80 py-2 px-4 rounded-full border border-amber-200 shadow-sm relative z-10 flex items-center gap-2">
+          <span>🖥️</span> Cocok dimainkan bersama Guru & Teman menggunakan Proyektor di Kelas!
+        </div>
+      </section>
+
+      <!-- SCREEN 2: PETUNJUK BERMAIN -->
+      <section id="screen-instructions" class="hidden flex-col flex-grow py-4 space-y-4 max-w-3xl mx-auto">
+        <h3 class="text-2xl font-bold text-center text-teal-700 font-kids">✨ Petunjuk Bermain Nusantara ✨</h3>
+        
+        <div class="bg-white p-5 rounded-2xl border-2 border-teal-400 shadow-inner text-slate-700 space-y-4 text-sm sm:text-base overflow-y-auto max-h-[350px]">
+          <div class="flex gap-3">
+            <div class="bg-red-100 text-red-600 w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0">1</div>
+            <p>Pilih jumlah pemain terlebih dahulu (2 sampai 4 pemain) dan masukkan nama panggilan masing-masing anak.</p>
+          </div>
+          <div class="flex gap-3">
+            <div class="bg-yellow-100 text-yellow-600 w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0">2</div>
+            <p>Pemain akan bergantian melempar dadu untuk menggerakkan bidak di sepanjang 40 kotak petualangan.</p>
+          </div>
+          <div class="flex gap-3">
+            <div class="bg-blue-100 text-blue-600 w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0">3</div>
+            <p><strong>Kotak Khusus:</strong>
+              <br><span class="inline-block mt-1">❓ <strong>Kotak Kuis:</strong> Jawab pertanyaan dengan benar untuk tetap di tempat atau mendapat bonus langkah!</span>
+              <br><span>🚀 <strong>Kotak Tangga (Bonus):</strong> Meluncur maju ke kotak yang lebih tinggi!</span>
+              <br><span>⚠️ <strong>Kotak Jurang (Hukuman):</strong> Tergelincir mundur beberapa langkah!</span>
+            </p>
+          </div>
+          <div class="flex gap-3">
+            <div class="bg-emerald-100 text-emerald-600 w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0">4</div>
+            <p>Tingkat kesulitan kuis akan otomatis menyesuaikan posisi kotak:
+              <br>🟢 <strong>Level Mudah</strong> (Kotak 1-15): Mengenal Suku & Rumah Adat.
+              <br>🟡 <strong>Level Sedang</strong> (Kotak 16-30): Mengenal Tarian, Lagu & Makanan Daerah.
+              <br>🔴 <strong>Level Sulit</strong> (Kotak 31-40): Keberagaman & Toleransi.
+            </p>
+          </div>
+          <div class="flex gap-3">
+            <div class="bg-indigo-100 text-indigo-600 w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0">5</div>
+            <p>Pemain pertama yang berhasil mencapai <strong>Kotak 40</strong> adalah pemenang petualangan budaya!</p>
+          </div>
+        </div>
+
+        <div class="flex justify-center mt-2">
+          <button onclick="changeScreen('screen-cover')" class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-8 rounded-xl shadow-md transition active:scale-95 border-b-4 border-red-700 font-kids">
+            <i class="fa-solid fa-arrow-left mr-2"></i> KEMBALI
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: PEMILIHAN PEMAIN -->
+      <section id="screen-players" class="hidden flex-col justify-center flex-grow py-4 space-y-6 max-w-xl mx-auto w-full">
+        <h3 class="text-2xl font-bold text-center text-amber-600 font-kids">👥 Pilih & Beri Nama Pemain</h3>
+        
+        <!-- Select Player Count -->
+        <div class="text-center space-y-2">
+          <p class="text-gray-600 font-semibold">Berapa anak yang akan bermain?</p>
+          <div class="flex justify-center gap-3">
+            <button onclick="setPlayerCount(2)" id="btn-count-2" class="player-count-btn w-16 h-16 rounded-2xl border-4 border-amber-500 bg-amber-500 text-white text-2xl font-bold transition-all active:scale-95">2</button>
+            <button onclick="setPlayerCount(3)" id="btn-count-3" class="player-count-btn w-16 h-16 rounded-2xl border-4 border-slate-300 bg-white text-slate-700 text-2xl font-bold transition-all active:scale-95">3</button>
+            <button onclick="setPlayerCount(4)" id="btn-count-4" class="player-count-btn w-16 h-16 rounded-2xl border-4 border-slate-300 bg-white text-slate-700 text-2xl font-bold transition-all active:scale-95">4</button>
+          </div>
+        </div>
+
+        <!-- Input Names & Avatars -->
+        <div id="player-inputs-container" class="space-y-3 bg-white p-5 rounded-2xl border-2 border-amber-300 shadow-sm">
+          <!-- Dynamic Inputs Generated by JS -->
+        </div>
+
+        <!-- Control Buttons -->
+        <div class="flex justify-between gap-4">
+          <button onclick="changeScreen('screen-cover')" class="bg-slate-500 hover:bg-slate-600 text-white font-bold py-3 px-6 rounded-xl shadow-md transition active:scale-95 border-b-4 border-slate-700 font-kids">
+            <i class="fa-solid fa-arrow-left mr-2"></i> BATAL
+          </button>
+          <button onclick="startGame()" class="flex-1 bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-600 hover:to-yellow-500 text-white font-bold py-3 px-6 rounded-xl shadow-md transition active:scale-95 border-b-4 border-amber-700 text-center font-kids text-lg">
+            MULAI BERMAIN! <i class="fa-solid fa-arrow-right ml-2"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: PAPAN PERMAINAN UTAMA -->
+      <section id="screen-board" class="hidden flex-col lg:flex-row flex-grow gap-4">
+        
+        <!-- LEFT SIDE: Board (40 Squares Grid) -->
+        <div class="flex-grow bg-white p-2 rounded-2xl border-4 border-teal-500 shadow-md relative overflow-hidden flex flex-col justify-center">
+          
+          <!-- Board Grid -->
+          <div id="board-grid" class="grid grid-cols-8 gap-1 sm:gap-2 max-w-full aspect-video sm:aspect-square md:aspect-video lg:aspect-square xl:aspect-video mx-auto w-full">
+            <!-- 40 Squares will be generated dynamically by JS to guarantee easy path flow -->
+          </div>
+        </div>
+
+        <!-- RIGHT SIDE: Control panel, Scoreboard, and Dice -->
+        <div class="w-full lg:w-72 shrink-0 flex flex-col gap-4">
+          
+          <!-- Turn Indicator -->
+          <div id="turn-card" class="bg-gradient-to-br from-amber-400 to-yellow-300 p-4 rounded-2xl border-2 border-amber-500 text-center shadow-md">
+            <h4 class="text-sm font-bold text-amber-950 tracking-wider">GILIRAN SEKARANG:</h4>
+            <div class="flex items-center justify-center gap-2 mt-2">
+              <span id="current-player-avatar" class="text-3xl">🐱</span>
+              <span id="current-player-name" class="text-2xl font-black text-slate-800 drop-shadow-sm truncate max-w-[150px]">Pemain 1</span>
+            </div>
+            <p id="current-player-pos-text" class="text-xs font-bold text-amber-900 mt-1">Berada di kotak: 1</p>
+          </div>
+
+          <!-- Digital Interactive Dice -->
+          <div class="bg-white p-4 rounded-2xl border-2 border-emerald-400 shadow-md text-center flex flex-col items-center justify-center relative">
+            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Lempar Dadu Nusantara</h4>
+            
+            <div id="dice-container" onclick="rollDice()" class="w-20 h-20 bg-emerald-50 hover:bg-emerald-100 border-4 border-emerald-500 rounded-2xl flex items-center justify-center shadow-md cursor-pointer transition active:scale-90 transform duration-200">
+              <div id="dice-display" class="text-4xl font-extrabold text-emerald-600 font-kids">
+                🎲
+              </div>
+            </div>
+
+            <!-- Dice Roll Trigger Button -->
+            <button id="btn-roll" onclick="rollDice()" class="mt-3 w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-4 rounded-xl shadow-md border-b-4 border-emerald-700 transition active:scale-95 font-kids">
+              <i class="fa-solid fa-dice mr-1"></i> LEMPAR DADU
+            </button>
+          </div>
+
+          <!-- Scoreboard / Player Position List -->
+          <div class="bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 shadow-md flex-grow flex flex-col justify-between">
+            <div>
+              <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Papan Skor Posisi</h4>
+              <div id="scoreboard-list" class="space-y-2">
+                <!-- Dynamic Players List -->
+              </div>
+            </div>
+            
+            <button onclick="confirmExitGame()" class="mt-4 bg-red-100 hover:bg-red-200 text-red-600 font-bold py-2 px-4 rounded-xl border border-red-300 text-sm transition active:scale-95 flex items-center justify-center gap-1">
+              <i class="fa-solid fa-right-from-bracket"></i> Keluar Petualangan
+            </button>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- SCREEN 5: HALAMAN PEMENANG -->
+      <section id="screen-winner" class="hidden flex-col items-center justify-center text-center flex-grow py-8 space-y-6">
+        <!-- Celebration Confetti Icon -->
+        <div class="text-8xl animate-bounce">🏆</div>
+        
+        <div class="space-y-2">
+          <p class="text-xl text-teal-600 font-bold uppercase tracking-wider font-kids">Selamat kepada</p>
+          <h2 id="winner-name-display" class="text-4xl sm:text-5xl font-black text-red-600 drop-shadow-md">NAMA PEMAIN</h2>
+          <p class="text-lg text-slate-600 max-w-md mx-auto">Telah menaklukkan semua rintangan dan sukses menjelajahi ragam budaya Indonesia di Nusantara! Luar biasa!</p>
+        </div>
+
+        <div class="bg-yellow-50 border-2 border-yellow-300 rounded-2xl p-4 max-w-sm mx-auto">
+          <h4 class="font-bold text-amber-800">🎖️ Predikat Jelajah:</h4>
+          <p class="text-lg font-black text-slate-700 font-kids">Pendekar Budaya Cilik 🇮🇩</p>
+        </div>
+
+        <button onclick="resetGameToCover()" class="bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-600 hover:to-amber-600 text-white text-xl font-bold py-4 px-10 rounded-2xl shadow-xl transition active:scale-95 border-b-4 border-red-700 font-kids">
+          <i class="fa-solid fa-rotate-left mr-2"></i> MAIN LAGI
+        </button>
+      </section>
+
+    </main>
+
+    <!-- TRIVIA QUESTION MODAL -->
+    <div id="modal-question" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+      <div class="bg-white rounded-3xl w-full max-w-2xl border-8 border-amber-400 shadow-2xl overflow-hidden transform scale-95 transition-all duration-300 flex flex-col max-h-[90vh]">
+        
+        <!-- Modal Top Indicator (Level) -->
+        <div id="modal-level-banner" class="bg-gradient-to-r from-green-500 to-emerald-400 text-white font-bold text-center py-3 tracking-widest text-lg font-kids flex justify-center items-center gap-2">
+          <span>🟢 LEVEL MUDAH</span>
+          <span id="modal-level-icon" class="text-xl">🏠</span>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-4 flex-grow">
+          <!-- Question Area -->
+          <div class="text-center space-y-2">
+            <span id="modal-question-graphic" class="text-6xl block">🛖</span>
+            <p id="modal-question-category" class="text-xs font-bold text-amber-600 uppercase tracking-widest bg-amber-100 py-1 px-3 rounded-full inline-block">Suku & Rumah Adat</p>
+            <h3 id="modal-question-text" class="text-xl sm:text-2xl font-bold text-slate-800 leading-snug">Nama rumah adat dari daerah Papua yang memiliki atap bulat mirip jerami adalah?</h3>
+          </div>
+
+          <!-- Answer Options Grid -->
+          <div id="modal-answers-container" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-4">
+            <!-- Dynamic Choice Buttons -->
+          </div>
+        </div>
+
+        <!-- Correct/Incorrect Feedback State (Overlay) -->
+        <div id="modal-feedback-overlay" class="hidden p-6 bg-slate-50 border-t-4 border-slate-200 text-center space-y-3">
+          <div id="feedback-icon" class="text-5xl">🎉</div>
+          <h4 id="feedback-title" class="text-2xl font-black text-emerald-600 font-kids">JAWABAN BENAR!</h4>
+          <p id="feedback-desc" class="text-slate-600 font-medium">Kamu dapat maju tambahan 1 langkah!</p>
+          <button id="btn-feedback-next" onclick="closeQuestionModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-8 rounded-xl shadow-md transition active:scale-95 border-b-4 border-emerald-700 font-kids">
+            LANJUT <i class="fa-solid fa-arrow-right ml-1"></i>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- EXIT CONFIRMATION DIALOG -->
+    <div id="modal-exit" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+      <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center border-4 border-red-400 space-y-4">
+        <div class="text-4xl">🚪</div>
+        <h3 class="text-xl font-bold text-slate-800 font-kids">Keluar dari Petualangan?</h3>
+        <p class="text-slate-600 text-sm">Kemajuan permainan saat ini akan hilang dan kamu akan kembali ke menu utama.</p>
+        <div class="flex gap-3">
+          <button onclick="closeExitModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 rounded-xl text-sm transition active:scale-95">Batal</button>
+          <button onclick="confirmExitGameAction()" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-2 rounded-xl text-sm border-b-4 border-red-700 transition active:scale-95">Ya, Keluar</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- GAME DATA & SCRIPT ENGINE -->
+  <script>
+    // --------------------------------------------------------------------
+    // QUESTION BANK & LEVELS (Sourced and translated according to Class 3 SD standards)
+    // --------------------------------------------------------------------
+    const QUESTIONS_EASY = [ // Pos 1-15 (Suku & Rumah Adat)
+      {
+        question: "Rumah adat Honai yang memiliki bentuk bulat dengan atap jerami berasal dari daerah...",
+        choices: ["Papua", "Jawa Tengah", "Sumatra Barat", "Kalimantan Barat"],
+        correct: 0,
+        icon: "🛖",
+        category: "Rumah Adat"
+      },
+      {
+        question: "Suku Jawa sebagian besar tinggal di pulau...",
+        choices: ["Sumatra", "Sulawesi", "Jawa", "Kalimantan"],
+        correct: 2,
+        icon: "🧭",
+        category: "Suku Bangsa"
+      },
+      {
+        question: "Rumah adat Joglo yang terkenal memiliki soko guru (tiang utama) berasal dari suku...",
+        choices: ["Suku Bugis", "Suku Jawa", "Suku Minang", "Suku Dayak"],
+        correct: 1,
+        icon: "🏠",
+        category: "Rumah Adat"
+      },
+      {
+        question: "Suku Baduy merupakan suku tradisional unik yang bertempat tinggal di provinsi...",
+        choices: ["Aceh", "Bali", "Banten", "Maluku"],
+        correct: 2,
+        icon: "⛺",
+        category: "Suku Bangsa"
+      },
+      {
+        question: "Rumah Gadang dengan ciri khas atap melengkung menyerupai tanduk kerbau berasal dari...",
+        choices: ["Sumatra Barat", "Sulawesi Utara", "NTT", "Bali"],
+        correct: 0,
+        icon: "🛖",
+        category: "Rumah Adat"
+      },
+      {
+        question: "Rumah adat khas suku Dayak di Kalimantan yang berbentuk panjang dan dihuni banyak keluarga disebut...",
+        choices: ["Rumah Honai", "Rumah Betang", "Rumah Limas", "Rumah Kebaya"],
+        correct: 1,
+        icon: "🏡",
+        category: "Rumah Adat"
+      },
+      {
+        question: "Suku Asmat yang terkenal dengan keterampilan seni ukir kayunya yang sangat indah berasal dari...",
+        choices: ["Sumatra", "Sulawesi", "Papua", "Nusa Tenggara"],
+        correct: 2,
+        icon: "🎨",
+        category: "Suku Bangsa"
+      }
+    ];
+
+    const QUESTIONS_MEDIUM = [ // Pos 16-30 (Tarian, Lagu, Makanan, Alat Musik)
+      {
+        question: "Alat musik Angklung yang dimainkan dengan cara digoyangkan terbuat dari...",
+        choices: ["Besi", "Bambu", "Kayu Jati", "Kulit Sapi"],
+        correct: 1,
+        icon: "🎋",
+        category: "Alat Musik"
+      },
+      {
+        question: "Tari Kecak yang terkenal dengan seruan khas 'cak-cak-cak' berasal dari daerah...",
+        choices: ["Bali", "Aceh", "Yogyakarta", "Jakarta"],
+        correct: 0,
+        icon: "💃",
+        category: "Seni Tari"
+      },
+      {
+        question: "Makanan khas dari daerah Palembang yang terbuat dari olahan ikan dan tepung sagu adalah...",
+        choices: ["Rendang", "Gudeg", "Pempek", "Kerak Telor"],
+        correct: 2,
+        icon: "🥟",
+        category: "Makanan Khas"
+      },
+      {
+        question: "Lagu daerah yang berjudul 'Gundul-gundul Pacul' berasal dari provinsi...",
+        choices: ["Jawa Tengah", "Papua", "Sumatra Utara", "Kalimantan Selatan"],
+        correct: 0,
+        icon: "🎶",
+        category: "Lagu Daerah"
+      },
+      {
+        question: "Tari Saman yang dilakukan secara berkelompok dengan gerakan tepukan dada yang cepat berasal dari...",
+        choices: ["Bali", "Aceh", "Jawa Barat", "Sulawesi Selatan"],
+        correct: 1,
+        icon: "🙌",
+        category: "Seni Tari"
+      },
+      {
+        question: "Senjata tradisional keris yang memiliki bentuk berlekuk-lekuk berasal dari daerah...",
+        choices: ["Sumatra Barat", "Papua", "Jawa", "NTB"],
+        correct: 2,
+        icon: "🗡️",
+        category: "Senjata Adat"
+      },
+      {
+        question: "Rendang adalah makanan terlezat di dunia yang aslinya berasal dari daerah...",
+        choices: ["Minangkabau (Sumatra Barat)", "Betawi (Jakarta)", "Sunda (Jawa Barat)", "Makassar"],
+        correct: 0,
+        icon: "🍛",
+        category: "Makanan Khas"
+      }
+    ];
+
+    const QUESTIONS_HARD = [ // Pos 31-40 (Toleransi & Sikap Keberagaman)
+      {
+        question: "Walaupun kita memiliki teman dari suku yang berbeda, sikap kita sebaiknya...",
+        choices: ["Saling memusuhi", "Saling menghargai dan menghormati", "Hanya berteman dengan sesama suku", "Mengabaikan mereka"],
+        correct: 1,
+        icon: "🤝",
+        category: "Toleransi"
+      },
+      {
+        question: "Semboyan persatuan bangsa Indonesia yang tertulis pada lambang negara Garuda Pancasila adalah...",
+        choices: ["Tut Wuri Handayani", "Bhinneka Tunggal Ika", "Pancasila Jaya", "Bersatu Kita Teguh"],
+        correct: 1,
+        icon: "🦅",
+        category: "Semboyan"
+      },
+      {
+        question: "Bhinneka Tunggal Ika memiliki arti...",
+        choices: ["Satu nusa satu bangsa", "Maju terus pantang mundur", "Berbeda-beda tetapi tetap satu jua", "Kekuatan dalam perbedaan"],
+        correct: 2,
+        icon: "📜",
+        category: "Semboyan"
+      },
+      {
+        question: "Menonton pertunjukan tarian daerah lain merupakan salah satu bentuk sikap...",
+        choices: ["Membuang waktu", "Mencintai budaya asing", "Menghargai keberagaman budaya Indonesia", "Memilih-milih budaya"],
+        correct: 2,
+        icon: "🎭",
+        category: "Sikap Terpuji"
+      },
+      {
+        question: "Saat teman kita sedang melakukan ibadah sesuai agamanya, tindakan terbaik kita adalah...",
+        choices: ["Mengajak mengobrol", "Menghormati dengan tidak berisik", "Menyuruhnya berhenti", "Menertawakannya"],
+        correct: 1,
+        icon: "🙏",
+        category: "Toleransi"
+      }
+    ];
+
+    // --------------------------------------------------------------------
+    // SNAKES AND LADDERS POSITIONS MAP
+    // --------------------------------------------------------------------
+    // Ladders (Tangga / Lompat Maju)
+    const LADDERS = {
+      4: 12,   // Tangga 1
+      10: 22,  // Tangga 2
+      18: 26,  // Tangga 3
+      24: 35   // Tangga 4
+    };
+
+    // Snakes (Jurang / Tergelincir Mundur)
+    const SNAKES = {
+      14: 6,   // Jurang 1
+      20: 11,  // Jurang 2
+      28: 15,  // Jurang 3
+      37: 29   // Jurang 4
+    };
+
+    // --------------------------------------------------------------------
+    // PLAYER CONFIGURATION
+    // --------------------------------------------------------------------
+    let playerCount = 2;
+    let players = [];
+    let currentPlayerIndex = 0;
+    let isRolling = false;
+    let currentQuizSquare = null;
+
+    const AVATARS = ["🐱", "🐸", "🦊", "🐻"];
+    const PLAYER_COLORS = [
+      { bg: "bg-red-500", text: "text-red-500", ring: "ring-red-400" },
+      { bg: "bg-yellow-400", text: "text-yellow-600", ring: "ring-yellow-300" },
+      { bg: "bg-blue-500", text: "text-blue-500", ring: "ring-blue-400" },
+      { bg: "bg-emerald-500", text: "text-emerald-500", ring: "ring-emerald-400" }
+    ];
+
+    // --------------------------------------------------------------------
+    // APP LIFE CYCLE / SCREEN MANAGERS
+    // --------------------------------------------------------------------
+    window.onload = function() {
+      // Set up initial view
+      setPlayerCount(2);
+      generateBoardGrid();
+    };
+
+    function changeScreen(screenId) {
+      playSound('click');
+      // Hide all screen sections
+      document.getElementById('screen-cover').classList.add('hidden');
+      document.getElementById('screen-instructions').classList.add('hidden');
+      document.getElementById('screen-players').classList.add('hidden');
+      document.getElementById('screen-board').classList.add('hidden');
+      document.getElementById('screen-winner').classList.add('hidden');
+      
+      // Show destination screen
+      document.getElementById(screenId).classList.remove('hidden');
+      document.getElementById(screenId).classList.add('flex');
+    }
+
+    function setPlayerCount(count) {
+      playSound('click');
+      playerCount = count;
+      
+      // Highlight button selected
+      document.querySelectorAll('.player-count-btn').forEach(btn => {
+        btn.classList.remove('bg-amber-500', 'text-white', 'border-amber-500');
+        btn.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
+      });
+      document.getElementById(`btn-count-${count}`).classList.add('bg-amber-500', 'text-white', 'border-amber-500');
+      document.getElementById(`btn-count-${count}`).classList.remove('bg-white', 'text-slate-700', 'border-slate-300');
+
+      // Generate custom player name inputs
+      const container = document.getElementById('player-inputs-container');
+      container.innerHTML = '';
+      
+      for (let i = 0; i < count; i++) {
+        const colorClass = PLAYER_COLORS[i];
+        container.innerHTML += `
+          <div class="flex items-center space-x-3 p-2 bg-slate-50 rounded-xl border border-slate-200">
+            <span class="text-3xl p-1 bg-white rounded-lg shadow-sm">${AVATARS[i]}</span>
+            <div class="flex-grow">
+              <label class="block text-xs font-bold text-slate-500 uppercase">Nama Pemain ${i + 1}</label>
+              <input type="text" id="player-name-input-${i}" value="Anak ${i + 1}" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800 font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 text-sm">
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Initialize Game State and switch to Board view
+    function startGame() {
+      playSound('click');
+      players = [];
+      
+      // Populate player array
+      for (let i = 0; i < playerCount; i++) {
+        const nameInput = document.getElementById(`player-name-input-${i}`).value.trim();
+        players.push({
+          id: i,
+          name: nameInput || `Pemain ${i + 1}`,
+          avatar: AVATARS[i],
+          position: 1, // Start at square 1
+          color: PLAYER_COLORS[i]
+        });
+      }
+
+      currentPlayerIndex = 0;
+      isRolling = false;
+      
+      // Update turn indicator and Scoreboard
+      updateTurnIndicator();
+      updateScoreboard();
+      
+      // Switch screen
+      changeScreen('screen-board');
+      
+      // Render players on initial position (Square 1)
+      renderPlayersOnBoard();
+    }
+
+    function confirmExitGame() {
+      playSound('click');
+      document.getElementById('modal-exit').classList.remove('hidden');
+    }
+
+    function closeExitModal() {
+      playSound('click');
+      document.getElementById('modal-exit').classList.add('hidden');
+    }
+
+    function confirmExitGameAction() {
+      playSound('click');
+      document.getElementById('modal-exit').classList.add('hidden');
+      changeScreen('screen-cover');
+    }
+
+    function resetGameToCover() {
+      playSound('click');
+      changeScreen('screen-cover');
+    }
+
+    // --------------------------------------------------------------------
+    // BOARD SYSTEM GENERATOR
+    // --------------------------------------------------------------------
+    function generateBoardGrid() {
+      const grid = document.getElementById('board-grid');
+      grid.innerHTML = '';
+      
+      // Serpentine path map
+      const rows = [
+        [33, 34, 35, 36, 37, 38, 39, 40], // Top Row (left-to-right)
+        [32, 31, 30, 29, 28, 27, 26, 25], // Row 4 (right-to-left)
+        [17, 18, 19, 20, 21, 22, 23, 24], // Row 3 (left-to-right)
+        [16, 15, 14, 13, 12, 11, 10, 9],  // Row 2 (right-to-left)
+        [1, 2, 3, 4, 5, 6, 7, 8]          // Bottom Row (left-to-right)
+      ];
+
+      rows.forEach(rowArr => {
+        rowArr.forEach(num => {
+          let bgClass = "bg-amber-100/50";
+          let borderClass = "border-slate-200";
+          let icon = "";
+          let levelTag = "";
+          
+          if (num === 1) {
+            bgClass = "bg-green-200 border-2 border-green-400";
+            icon = "<span class='text-xs font-bold block text-green-700'>MULAI</span>";
+          } else if (num === 40) {
+            bgClass = "bg-red-200 border-2 border-red-400";
+            icon = "<span class='text-xs font-bold block text-red-700'>FINISH 🏆</span>";
+          } else {
+            // Ladders
+            if (LADDERS[num]) {
+              bgClass = "bg-emerald-100 border-2 border-emerald-400";
+              icon = "<span class='text-base sm:text-lg block animate-bounce-slow'>🚀 Tangga</span>";
+            }
+            // Snakes
+            else if (SNAKES[num]) {
+              bgClass = "bg-red-50 border-2 border-rose-300";
+              icon = "<span class='text-base sm:text-lg block'>⚠️ Jurang</span>";
+            }
+            // Standard Question tiles
+            else if (num % 3 === 0 || num === 13 || num === 22 || num === 31) {
+              bgClass = "bg-sky-100 border-2 border-sky-300";
+              icon = "<span class='text-base block'>❓ Kuis</span>";
+            }
+          }
+
+          // Label Levels
+          if (num > 1 && num <= 15) {
+            levelTag = "<span class='absolute top-1 left-1 text-[8px] sm:text-[10px] bg-green-200 text-green-700 font-bold px-1 rounded'>Mudah</span>";
+          } else if (num > 15 && num <= 30) {
+            levelTag = "<span class='absolute top-1 left-1 text-[8px] sm:text-[10px] bg-yellow-200 text-yellow-800 font-bold px-1 rounded'>Sedang</span>";
+          } else if (num > 30 && num < 40) {
+            levelTag = "<span class='absolute top-1 left-1 text-[8px] sm:text-[10px] bg-red-200 text-red-700 font-bold px-1 rounded'>Sulit</span>";
+          }
+
+          grid.innerHTML += `
+            <div id="square-${num}" class="relative rounded-lg sm:rounded-xl p-1 flex flex-col justify-between items-center transition-all border ${bgClass} ${borderClass} min-h-[45px] sm:min-h-[70px]">
+              ${levelTag}
+              <span class="absolute top-1 right-1 text-[10px] sm:text-xs font-bold text-slate-500 font-kids">${num}</span>
+              <div class="flex-grow flex items-center justify-center pt-2">
+                ${icon}
+              </div>
+              <!-- Pawns stack container -->
+              <div id="pawn-container-${num}" class="flex flex-wrap gap-1 justify-center items-center w-full min-h-[16px] sm:min-h-[24px]">
+                <!-- Pawns rendered here dynamically -->
+              </div>
+            </div>
+          `;
+        });
+      });
+    }
+
+    // --------------------------------------------------------------------
+    // PLAYER RENDERING & POSITIONING ENGINE
+    // --------------------------------------------------------------------
+    function renderPlayersOnBoard() {
+      for (let i = 1; i <= 40; i++) {
+        const container = document.getElementById(`pawn-container-${i}`);
+        if (container) container.innerHTML = '';
+      }
+
+      players.forEach(p => {
+        const container = document.getElementById(`pawn-container-${p.position}`);
+        if (container) {
+          container.innerHTML += `
+            <span id="pawn-player-${p.id}" class="pawn-transition text-xl sm:text-2xl drop-shadow-md cursor-pointer animate-bounce-slow" title="${p.name}">
+              ${p.avatar}
+            </span>
+          `;
+        }
+      });
+    }
+
+    function updateTurnIndicator() {
+      const activePlayer = players[currentPlayerIndex];
+      document.getElementById('current-player-avatar').innerText = activePlayer.avatar;
+      document.getElementById('current-player-name').innerText = activePlayer.name;
+      document.getElementById('current-player-pos-text').innerText = `Berada di kotak: ${activePlayer.position}`;
+      
+      const turnCard = document.getElementById('turn-card');
+      turnCard.className = `p-4 rounded-2xl border-2 text-center shadow-md bg-gradient-to-br from-white to-slate-100 ${activePlayer.color.ring}`;
+    }
+
+    function updateScoreboard() {
+      const container = document.getElementById('scoreboard-list');
+      container.innerHTML = '';
+      
+      players.forEach(p => {
+        const isCurrent = p.id === currentPlayerIndex;
+        container.innerHTML += `
+          <div class="flex items-center justify-between p-2 rounded-xl ${isCurrent ? 'bg-amber-100 border-2 border-amber-400' : 'bg-white border border-slate-200'}">
+            <div class="flex items-center space-x-2">
+              <span class="text-2xl">${p.avatar}</span>
+              <span class="font-bold text-slate-800 text-sm truncate max-w-[120px]">${p.name}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="bg-slate-200 text-slate-800 text-xs px-2 py-0.5 rounded-full font-bold">Kotak ${p.position}</span>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    // --------------------------------------------------------------------
+    // GAMEPLAY CONTROLLER (DICE & MOVEMENT)
+    // --------------------------------------------------------------------
+    function rollDice() {
+      if (isRolling) return;
+      isRolling = true;
+      playSound('dice');
+      
+      const diceDisplay = document.getElementById('dice-display');
+      const diceContainer = document.getElementById('dice-container');
+      
+      diceContainer.classList.add('spinning');
+      
+      let counter = 0;
+      const interval = setInterval(() => {
+        const randomRoll = Math.floor(Math.random() * 6) + 1;
+        diceDisplay.innerText = getDiceEmoji(randomRoll);
+        counter++;
+        
+        if (counter > 6) {
+          clearInterval(interval);
+          diceContainer.classList.remove('spinning');
+          
+          const finalRoll = Math.floor(Math.random() * 6) + 1;
+          diceDisplay.innerText = getDiceEmoji(finalRoll);
+          
+          movePlayer(finalRoll);
+        }
+      }, 80);
+    }
+
+    function getDiceEmoji(number) {
+      const diceFaces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+      return diceFaces[number - 1];
+    }
+
+    function movePlayer(steps) {
+      const activePlayer = players[currentPlayerIndex];
+      let newPosition = activePlayer.position + steps;
+      
+      if (newPosition > 40) {
+        const overflow = newPosition - 40;
+        newPosition = 40 - overflow;
+      }
+
+      let currentStep = activePlayer.position;
+      const moveInterval = setInterval(() => {
+        if (currentStep < newPosition) {
+          currentStep++;
+        } else if (currentStep > newPosition) {
+          currentStep--;
+        } else {
+          clearInterval(moveInterval);
+          
+          activePlayer.position = newPosition;
+          renderPlayersOnBoard();
+          playSound('click');
+          
+          evaluateSquareLand(newPosition);
+        }
+        activePlayer.position = currentStep;
+        renderPlayersOnBoard();
+      }, 200);
+    }
+
+    function evaluateSquareLand(squareNum) {
+      const activePlayer = players[currentPlayerIndex];
+
+      if (squareNum === 40) {
+        handleGameWin(activePlayer);
+        return;
+      }
+
+      const isQuizSquare = (squareNum % 3 === 0 || squareNum === 13 || squareNum === 22 || squareNum === 31);
+      
+      if (isQuizSquare) {
+        currentQuizSquare = squareNum;
+        setTimeout(() => {
+          triggerQuizModal(squareNum);
+        }, 400);
+        return;
+      }
+
+      if (LADDERS[squareNum]) {
+        const nextDest = LADDERS[squareNum];
+        setTimeout(() => {
+          playSound('bonus');
+          highlightSpecialMove(squareNum, nextDest, 'TANGGA! Hore, kamu meluncur naik!');
+          activePlayer.position = nextDest;
+          renderPlayersOnBoard();
+          updateTurnToNext();
+        }, 500);
+        return;
+      }
+
+      if (SNAKES[squareNum]) {
+        const prevDest = SNAKES[squareNum];
+        setTimeout(() => {
+          playSound('penalty');
+          highlightSpecialMove(squareNum, prevDest, 'JURANG! Waduh, kamu tergelincir turun!');
+          activePlayer.position = prevDest;
+          renderPlayersOnBoard();
+          updateTurnToNext();
+        }, 500);
+        return;
+      }
+
+      updateTurnToNext();
+    }
+
+    function updateTurnToNext() {
+      currentPlayerIndex = (currentPlayerIndex + 1) % playerCount;
+      updateTurnIndicator();
+      updateScoreboard();
+      isRolling = false;
+    }
+
+    function highlightSpecialMove(from, to, text) {
+      const popup = document.createElement('div');
+      popup.className = "fixed top-12 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-slate-900 border-4 border-amber-600 font-bold px-6 py-3 rounded-2xl shadow-2xl z-50 text-center text-sm font-kids animate-bounce";
+      popup.innerHTML = `🌟 ${text} <br> <span class="text-xs">Kotak ${from} ➡️ Kotak ${to}</span>`;
+      document.body.appendChild(popup);
+      setTimeout(() => popup.remove(), 2500);
+    }
+
+    // --------------------------------------------------------------------
+    // TRIVIA QUESTION CONTROLLER
+    // --------------------------------------------------------------------
+    function triggerQuizModal(squareNum) {
+      let pool = QUESTIONS_EASY;
+      let levelText = "🟢 LEVEL MUDAH";
+      let levelColor = "from-green-500 to-emerald-400";
+      let levelIcon = "🏠";
+      let categoryText = "Suku & Rumah Adat";
+
+      if (squareNum > 15 && squareNum <= 30) {
+        pool = QUESTIONS_MEDIUM;
+        levelText = "🟡 LEVEL SEDANG";
+        levelColor = "from-yellow-500 to-amber-500";
+        levelIcon = "💃";
+        categoryText = "Seni Tari & Musik";
+      } else if (squareNum > 30) {
+        pool = QUESTIONS_HARD;
+        levelText = "🔴 LEVEL SULIT";
+        levelColor = "from-red-500 to-rose-600";
+        levelIcon = "🤝";
+        categoryText = "Toleransi & Kebudayaan";
+      }
+
+      const questionIndex = Math.floor(Math.random() * pool.length);
+      const quiz = pool[questionIndex];
+
+      const banner = document.getElementById('modal-level-banner');
+      banner.className = `bg-gradient-to-r ${levelColor} text-white font-bold text-center py-3 tracking-widest text-lg font-kids flex justify-center items-center gap-2`;
+      banner.innerHTML = `<span>${levelText}</span> <span class="text-xl">${levelIcon}</span>`;
+
+      document.getElementById('modal-question-graphic').innerText = quiz.icon;
+      document.getElementById('modal-question-category').innerText = quiz.category || categoryText;
+      document.getElementById('modal-question-text').innerText = quiz.question;
+
+      const container = document.getElementById('modal-answers-container');
+      container.innerHTML = '';
+      
+      quiz.choices.forEach((choice, index) => {
+        container.innerHTML += `
+          <button onclick="checkAnswer(${index}, ${quiz.correct})" class="bg-slate-50 hover:bg-amber-100 hover:border-amber-400 text-slate-800 text-left font-bold p-4 rounded-xl border-2 border-slate-200 transition active:scale-95 flex items-center gap-3 w-full">
+            <span class="w-8 h-8 rounded-full bg-amber-400 text-amber-950 flex items-center justify-center font-kids font-bold shrink-0">${String.fromCharCode(65 + index)}</span>
+            <span class="text-sm sm:text-base">${choice}</span>
+          </button>
+        `;
+      });
+
+      document.getElementById('modal-feedback-overlay').classList.add('hidden');
+      document.getElementById('modal-question').classList.remove('hidden');
+    }
+
+    function checkAnswer(chosenIndex, correctIndex) {
+      const isCorrect = chosenIndex === correctIndex;
+      const feedback = document.getElementById('modal-feedback-overlay');
+      const title = document.getElementById('feedback-title');
+      const icon = document.getElementById('feedback-icon');
+      const desc = document.getElementById('feedback-desc');
+      
+      document.getElementById('modal-answers-container').querySelectorAll('button').forEach(btn => {
+        btn.disabled = true;
+        btn.classList.add('opacity-60');
+      });
+
+      if (isCorrect) {
+        playSound('correct');
+        title.innerText = "JAWABAN BENAR! 🎉";
+        title.className = "text-2xl font-black text-emerald-600 font-kids";
+        icon.innerText = "⭐";
+        
+        const lucky = Math.random() > 0.6;
+        if (lucky) {
+          desc.innerText = "Kamu hebat! Dapat bonus maju tambahan +1 langkah!";
+          const p = players[currentPlayerIndex];
+          if (p.position < 40) p.position += 1;
+        } else {
+          desc.innerText = "Pengetahuan budayamu luar biasa! Kamu aman di kotak ini.";
+        }
+      } else {
+        playSound('wrong');
+        title.innerText = "KURANG TEPAT! 😢";
+        title.className = "text-2xl font-black text-red-500 font-kids";
+        icon.innerText = "📖";
+        
+        const p = players[currentPlayerIndex];
+        if (p.position > 1) {
+          p.position -= 1;
+          desc.innerText = "Jangan berkecil hati, ayo belajar lagi! Kamu harus mundur -1 langkah.";
+        } else {
+          desc.innerText = "Jangan berkecil hati, mari banyak membaca ya! Tetap semangat!";
+        }
+      }
+
+      feedback.classList.remove('hidden');
+    }
+
+    function closeQuestionModal() {
+      document.getElementById('modal-question').classList.add('hidden');
+      renderPlayersOnBoard();
+      updateTurnToNext();
+    }
+
+    // --------------------------------------------------------------------
+    // GAME OVER / WIN SYSTEM
+    // --------------------------------------------------------------------
+    function handleGameWin(winningPlayer) {
+      playSound('win');
+      document.getElementById('winner-name-display').innerText = winningPlayer.name;
+      changeScreen('screen-winner');
+    }
+  </script>
+</body>
+</html>
